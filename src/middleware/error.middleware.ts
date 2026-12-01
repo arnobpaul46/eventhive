@@ -23,8 +23,22 @@ export const errorMiddleware: ErrorRequestHandler = (error, _req, res, _next) =>
     console.error("Unhandled application error", error);
   }
 
-  res.status(statusCode).json({
+  const response: {
+    success: false;
+    message: string;
+    errors?: Array<{ field: string; message: string }>;
+  } = {
     success: false,
     message
-  });
+  };
+
+  if (
+    process.env.NODE_ENV !== "production" &&
+    error instanceof AppError &&
+    error.validationErrors
+  ) {
+    response.errors = error.validationErrors;
+  }
+
+  res.status(statusCode).json(response);
 };

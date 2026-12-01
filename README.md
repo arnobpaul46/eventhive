@@ -80,6 +80,10 @@ Send authenticated requests with `Authorization: Bearer <token>`. Bare token hea
 - `PATCH /api/v1/events/:id` - Organizer owner only
 - `DELETE /api/v1/events/:id` - Organizer owner only
 
+Invalid event bodies include field-level `errors` in non-production environments.
+Production responses keep the generic `Invalid event data` message and omit
+validation details.
+
 Create or update body:
 
 ```json

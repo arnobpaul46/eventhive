@@ -14,13 +14,13 @@ function eventId(req: Parameters<RequestHandler>[0]) {
 }
 
 export const createEvent: RequestHandler = catchAsync(async (req, res) => {
-  const input = validateCreateEvent(req.body);
-  if (!input) {
-    throw new AppError(400, "Invalid event data");
+  const validation = validateCreateEvent(req.body);
+  if (!validation.data) {
+    throw new AppError(400, "Invalid event data", validation.errors);
   }
   if (!req.user) throw new AppError(401, "Authentication required");
 
-  const event = await eventService.createEvent(input, Number(req.user.id));
+  const event = await eventService.createEvent(validation.data, Number(req.user.id));
   sendSuccess(res, event, "Event created successfully", 201);
 });
 
@@ -37,16 +37,16 @@ export const getEventById: RequestHandler = catchAsync(async (req, res) => {
 });
 
 export const updateEvent: RequestHandler = catchAsync(async (req, res) => {
-  const input = validateUpdateEvent(req.body);
-  if (!input) {
-    throw new AppError(400, "Invalid event data");
+  const validation = validateUpdateEvent(req.body);
+  if (!validation.data) {
+    throw new AppError(400, "Invalid event data", validation.errors);
   }
   if (!req.user) throw new AppError(401, "Authentication required");
 
   const event = await eventService.updateEvent(
     eventId(req),
     Number(req.user.id),
-    input
+    validation.data
   );
   sendSuccess(res, event, "Event updated successfully");
 });

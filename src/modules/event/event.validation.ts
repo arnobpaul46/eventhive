@@ -18,6 +18,16 @@ export interface UpdateEventInput {
   price?: number;
 }
 
+export interface ValidationErrorDetail {
+  field: string;
+  message: string;
+}
+
+export interface ValidationResult<T> {
+  data: T | null;
+  errors: ValidationErrorDetail[];
+}
+
 function positiveInteger(value: unknown): number | null {
   const number = typeof value === "string" || typeof value === "number"
     ? Number(value)
@@ -32,8 +42,11 @@ function nonnegativeNumber(value: unknown): number | null {
   return Number.isFinite(number) && number >= 0 ? number : null;
 }
 
-export function validateCreateEvent(body: unknown): CreateEventInput | null {
-  if (!body || typeof body !== "object") return null;
+export function validateCreateEvent(body: unknown): ValidationResult<CreateEventInput> {
+  if (!body || typeof body !== "object") {
+    return { data: null, errors: [{ field: "body", message: "must be an object" }] };
+  }
+
   const input = body as Record<string, unknown>;
   const title = typeof input.title === "string" ? input.title.trim() : "";
   const description = typeof input.description === "string" ? input.description.trim() : "";
@@ -42,52 +55,103 @@ export function validateCreateEvent(body: unknown): CreateEventInput | null {
   const date = typeof input.date === "string" ? input.date.trim() : "";
   const totalSeats = positiveInteger(input.totalSeats);
   const price = nonnegativeNumber(input.price);
+  const errors: ValidationErrorDetail[] = [];
 
-  if (title.length < 2 || title.length > 255) return null;
-  if (description.length < 10) return null;
-  if (category.length < 2 || category.length > 100) return null;
-  if (location.length < 2 || location.length > 255) return null;
-  if (!date || Number.isNaN(Date.parse(date))) return null;
-  if (totalSeats === null || price === null) return null;
+  if (title.length < 2 || title.length > 255) {
+    errors.push({ field: "title", message: "must be between 2 and 255 characters" });
+  }
+  if (description.length < 10) {
+    errors.push({ field: "description", message: "must be at least 10 characters" });
+  }
+  if (category.length < 2 || category.length > 100) {
+    errors.push({ field: "category", message: "must be between 2 and 100 characters" });
+  }
+  if (location.length < 2 || location.length > 255) {
+    errors.push({ field: "location", message: "must be between 2 and 255 characters" });
+  }
+  if (!date || Number.isNaN(Date.parse(date))) {
+    errors.push({ field: "date", message: "must be a valid date string" });
+  }
+  if (totalSeats === null) {
+    errors.push({
+      field: "totalSeats",
+      message: "must be a positive integer; use the camelCase property name totalSeats"
+    });
+  }
+  if (price === null) {
+    errors.push({ field: "price", message: "must be a nonnegative number" });
+  }
 
-  return { title, description, category, date, location, totalSeats, price };
+  if (errors.length > 0 || totalSeats === null || price === null) {
+    return { data: null, errors };
+  }
+
+  return {
+    data: { title, description, category, date, location, totalSeats, price },
+    errors
+  };
 }
 
-export function validateUpdateEvent(body: unknown): UpdateEventInput | null {
-  if (!body || typeof body !== "object") return null;
+export function validateUpdateEvent(body: unknown): ValidationResult<UpdateEventInput> {
+  if (!body || typeof body !== "object") {
+    return { data: null, errors: [{ field: "body", message: "must be an object" }] };
+  }
+
   const input = body as Record<string, unknown>;
   const result: UpdateEventInput = {};
+  const errors: ValidationErrorDetail[] = [];
 
   if (input.title !== undefined) {
-    if (typeof input.title !== "string" || input.title.trim().length < 2 || input.title.trim().length > 255) return null;
-    result.title = input.title.trim();
+    if (typeof input.title !== "string" || input.title.trim().length < 2 || input.title.trim().length > 255) {
+      errors.push({ field: "title", message: "must be a string between 2 and 255 characters" });
+    } else {
+      result.title = input.title.trim();
+    }
   }
   if (input.description !== undefined) {
-    if (typeof input.description !== "string" || input.description.trim().length < 10) return null;
-    result.description = input.description.trim();
+    if (typeof input.description !== "string" || input.description.trim().length < 10) {
+      errors.push({ field: "description", message: "must be a string of at least 10 characters" });
+    } else {
+      result.description = input.description.trim();
+    }
   }
   if (input.category !== undefined) {
-    if (typeof input.category !== "string" || input.category.trim().length < 2 || input.category.trim().length > 100) return null;
-    result.category = input.category.trim();
+    if (typeof input.category !== "string" || input.category.trim().length < 2 || input.category.trim().length > 100) {
+      errors.push({ field: "category", message: "must be a string between 2 and 100 characters" });
+    } else {
+      result.category = input.category.trim();
+    }
   }
   if (input.location !== undefined) {
-    if (typeof input.location !== "string" || input.location.trim().length < 2 || input.location.trim().length > 255) return null;
-    result.location = input.location.trim();
+    if (typeof input.location !== "string" || input.location.trim().length < 2 || input.location.trim().length > 255) {
+      errors.push({ field: "location", message: "must be a string between 2 and 255 characters" });
+    } else {
+      result.location = input.location.trim();
+    }
   }
   if (input.date !== undefined) {
-    if (typeof input.date !== "string" || !input.date.trim() || Number.isNaN(Date.parse(input.date))) return null;
-    result.date = input.date.trim();
+    if (typeof input.date !== "string" || !input.date.trim() || Number.isNaN(Date.parse(input.date))) {
+      errors.push({ field: "date", message: "must be a valid date string" });
+    } else {
+      result.date = input.date.trim();
+    }
   }
   if (input.totalSeats !== undefined) {
     const totalSeats = positiveInteger(input.totalSeats);
-    if (totalSeats === null) return null;
-    result.totalSeats = totalSeats;
+    if (totalSeats === null) {
+      errors.push({ field: "totalSeats", message: "must be a positive integer" });
+    } else {
+      result.totalSeats = totalSeats;
+    }
   }
   if (input.price !== undefined) {
     const price = nonnegativeNumber(input.price);
-    if (price === null) return null;
-    result.price = price;
+    if (price === null) {
+      errors.push({ field: "price", message: "must be a nonnegative number" });
+    } else {
+      result.price = price;
+    }
   }
 
-  return result;
+  return errors.length > 0 ? { data: null, errors } : { data: result, errors };
 }
