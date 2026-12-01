@@ -4,7 +4,7 @@ export interface CreateEventInput {
   category: string;
   date: string;
   location: string;
-  totalSeats: number;
+  total_seats: number;
   price: number;
 }
 
@@ -14,7 +14,7 @@ export interface UpdateEventInput {
   category?: string;
   date?: string;
   location?: string;
-  totalSeats?: number;
+  total_seats?: number;
   price?: number;
 }
 
@@ -53,7 +53,7 @@ export function validateCreateEvent(body: unknown): ValidationResult<CreateEvent
   const category = typeof input.category === "string" ? input.category.trim() : "";
   const location = typeof input.location === "string" ? input.location.trim() : "";
   const date = typeof input.date === "string" ? input.date.trim() : "";
-  const totalSeats = positiveInteger(input.totalSeats);
+  const totalSeats = positiveInteger(input.total_seats);
   const price = nonnegativeNumber(input.price);
   const errors: ValidationErrorDetail[] = [];
 
@@ -74,8 +74,8 @@ export function validateCreateEvent(body: unknown): ValidationResult<CreateEvent
   }
   if (totalSeats === null) {
     errors.push({
-      field: "totalSeats",
-      message: "must be a positive integer; use the camelCase property name totalSeats"
+      field: "total_seats",
+      message: "must be a positive integer"
     });
   }
   if (price === null) {
@@ -87,7 +87,7 @@ export function validateCreateEvent(body: unknown): ValidationResult<CreateEvent
   }
 
   return {
-    data: { title, description, category, date, location, totalSeats, price },
+    data: { title, description, category, date, location, total_seats: totalSeats, price },
     errors
   };
 }
@@ -136,12 +136,12 @@ export function validateUpdateEvent(body: unknown): ValidationResult<UpdateEvent
       result.date = input.date.trim();
     }
   }
-  if (input.totalSeats !== undefined) {
-    const totalSeats = positiveInteger(input.totalSeats);
+  if (input.total_seats !== undefined) {
+    const totalSeats = positiveInteger(input.total_seats);
     if (totalSeats === null) {
-      errors.push({ field: "totalSeats", message: "must be a positive integer" });
+      errors.push({ field: "total_seats", message: "must be a positive integer" });
     } else {
-      result.totalSeats = totalSeats;
+      result.total_seats = totalSeats;
     }
   }
   if (input.price !== undefined) {
@@ -151,6 +151,10 @@ export function validateUpdateEvent(body: unknown): ValidationResult<UpdateEvent
     } else {
       result.price = price;
     }
+  }
+
+  if (Object.keys(result).length === 0) {
+    errors.push({ field: "body", message: "at least one field is required" });
   }
 
   return errors.length > 0 ? { data: null, errors } : { data: result, errors };

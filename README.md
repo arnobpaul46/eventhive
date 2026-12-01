@@ -93,7 +93,7 @@ Create or update body:
   "category": "Technology",
   "date": "2027-01-15T10:00:00.000Z",
   "location": "Dhaka",
-  "totalSeats": 50,
+  "total_seats": 50,
   "price": 25.5
 }
 ```
@@ -108,8 +108,8 @@ Create booking body:
 
 ```json
 {
-  "eventId": 1,
-  "ticketsBooked": 2
+  "event_id": 1,
+  "tickets_booked": 2
 }
 ```
 

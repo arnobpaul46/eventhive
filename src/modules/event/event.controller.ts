@@ -28,12 +28,12 @@ export const getAllEvents: RequestHandler = catchAsync(async (req, res) => {
   const events = await eventService.getAllEvents({
     search: typeof req.query.search === "string" ? req.query.search : undefined
   });
-  sendSuccess(res, events, "Events fetched successfully");
+  sendSuccess(res, events, "Events retrieved successfully");
 });
 
 export const getEventById: RequestHandler = catchAsync(async (req, res) => {
   const event = await eventService.getEventById(eventId(req));
-  sendSuccess(res, event, "Event fetched successfully");
+  sendSuccess(res, event, "Event retrieved successfully");
 });
 
 export const updateEvent: RequestHandler = catchAsync(async (req, res) => {

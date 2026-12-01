@@ -12,7 +12,7 @@ export const signup: RequestHandler = catchAsync(async (req, res) => {
   }
 
   const result = await authService.signup(input);
-  sendSuccess(res, result, "Signup successful", 201);
+  sendSuccess(res, result, "User registered successfully", 201);
 });
 
 export const login: RequestHandler = catchAsync(async (req, res) => {

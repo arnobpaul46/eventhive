@@ -34,21 +34,30 @@ function createToken(user: UserRow): string {
   );
 }
 
-function publicUser(user: UserRow) {
+function signupUser(user: UserRow) {
   return {
     id: user.id,
     name: user.name,
     email: user.email,
     role: user.role,
-    createdAt: user.created_at,
-    updatedAt: user.updated_at
+    created_at: user.created_at,
+    updated_at: user.updated_at
+  };
+}
+
+function loginUser(user: UserRow) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role
   };
 }
 
 export async function signup(input: SignupInput) {
   const existing = await pool.query("SELECT id FROM users WHERE email = $1", [input.email]);
   if (existing.rowCount) {
-    throw new AppError(409, "An account with this email already exists");
+    throw new AppError(409, "Email already registered");
   }
 
   const passwordHash = await bcrypt.hash(input.password, 12);
@@ -60,10 +69,7 @@ export async function signup(input: SignupInput) {
   );
   const user = result.rows[0];
 
-  return {
-    user: publicUser(user),
-    token: createToken(user)
-  };
+  return signupUser(user);
 }
 
 export async function login(input: LoginInput) {
@@ -79,7 +85,7 @@ export async function login(input: LoginInput) {
   }
 
   return {
-    user: publicUser(user),
+    user: loginUser(user),
     token: createToken(user)
   };
 }

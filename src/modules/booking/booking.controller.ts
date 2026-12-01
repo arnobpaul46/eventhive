@@ -22,16 +22,16 @@ export const createBooking: RequestHandler = catchAsync(async (req, res) => {
 
   const booking = await bookingService.createBooking(
     Number(req.user.id),
-    input.eventId,
-    input.ticketsBooked
+    input.event_id,
+    input.tickets_booked
   );
-  sendSuccess(res, booking, "Booking created successfully", 201);
+  sendSuccess(res, booking, "Tickets booked successfully", 201);
 });
 
 export const getMyBookings: RequestHandler = catchAsync(async (req, res) => {
   if (!req.user) throw new AppError(401, "Authentication required");
   const bookings = await bookingService.getMyBookings(Number(req.user.id));
-  sendSuccess(res, bookings, "Bookings fetched successfully");
+  sendSuccess(res, bookings, "Bookings retrieved successfully");
 });
 
 export const cancelBooking: RequestHandler = catchAsync(async (req, res) => {

@@ -8,7 +8,7 @@ interface CreateEventInput {
   category: string;
   date: string;
   location: string;
-  totalSeats: number;
+  total_seats: number;
   price: number;
 }
 
@@ -18,7 +18,7 @@ interface UpdateEventInput {
   category?: string;
   date?: string;
   location?: string;
-  totalSeats?: number;
+  total_seats?: number;
   price?: number;
 }
 
@@ -37,6 +37,14 @@ export interface EventRow {
   updated_at: Date;
 }
 
+export interface EventDetailRow extends EventRow {
+  organizer: {
+    id: number;
+    name: string;
+    email: string;
+  };
+}
+
 export async function createEvent(input: CreateEventInput, organizerId: number): Promise<EventRow> {
   const eventDate = new Date(input.date);
   if (eventDate.getTime() <= Date.now()) {
@@ -48,8 +56,8 @@ export async function createEvent(input: CreateEventInput, organizerId: number):
       (title, description, category, date, location, total_seats, available_seats, price, organizer_id)
      VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8)
      RETURNING *`,
-    [input.title, input.description, input.category, eventDate, input.location,
-      input.totalSeats, input.price, organizerId]
+    [    input.title, input.description, input.category, eventDate, input.location,
+    input.total_seats, input.price, organizerId]
   );
   return result.rows[0];
 }
@@ -69,14 +77,22 @@ export async function getAllEvents(filters: {
   if (conditions.length > 0) {
     sql += " WHERE " + conditions.join(" AND ");
   }
-  sql += " ORDER BY date ASC, id ASC";
+  sql += " ORDER BY created_at DESC";
 
   const result = await pool.query<EventRow>(sql, values);
   return result.rows;
 }
 
-export async function getEventById(id: number): Promise<EventRow> {
-  const result = await pool.query<EventRow>("SELECT * FROM events WHERE id = $1", [id]);
+export async function getEventById(id: number): Promise<EventDetailRow> {
+  const result = await pool.query<EventDetailRow>(
+    `SELECT e.*, json_build_object(
+       'id', u.id, 'name', u.name, 'email', u.email
+     ) AS organizer
+     FROM events e
+     JOIN users u ON u.id = e.organizer_id
+     WHERE e.id = $1`,
+    [id]
+  );
   if (!result.rows[0]) {
     throw new AppError(404, "Event not found");
   }
@@ -116,14 +132,24 @@ export async function updateEvent(
       category: input.category ?? event.category,
       date: input.date ? new Date(input.date) : event.date,
       location: input.location ?? event.location,
-      total_seats: input.totalSeats ?? event.total_seats,
+      total_seats: input.total_seats ?? event.total_seats,
       price: input.price ?? Number(event.price)
     };
 
-    if (values.total_seats < event.total_seats - event.available_seats) {
+    const soldResult = await client.query<{ sold: string }>(
+      `SELECT COALESCE(SUM(tickets_booked), 0)::text AS sold
+       FROM bookings
+       WHERE event_id = $1 AND status = 'confirmed'`,
+      [id]
+    );
+    const soldSeats = Number(soldResult.rows[0]?.sold ?? 0);
+
+    if (input.total_seats !== undefined && values.total_seats < soldSeats) {
       throw new AppError(400, "Total seats cannot be lower than seats already booked");
     }
-    const availableSeats = values.total_seats - (event.total_seats - event.available_seats);
+    const availableSeats = input.total_seats !== undefined
+      ? values.total_seats - soldSeats
+      : event.available_seats;
 
     const result = await client.query<EventRow>(
       `UPDATE events
